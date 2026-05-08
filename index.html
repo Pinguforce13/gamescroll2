@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>GameScroll</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --green:#7fff6e;--pink:#ff6eb4;--purple:#c084fc;--blue:#4488ff;--orange:#ffb86e;
+  --bg:#0a0a0f;--bg2:#0d0d15;--surface:#1e1e2e;--border:#2a2a3e;
+  --text:#f0f0f0;--muted:#888;
+  --font-ui:'Syne',sans-serif;--font-code:'Space Mono',monospace;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--font-ui);}
+
+/* NAV */
+.nav{display:flex;align-items:center;justify-content:space-between;padding:10px 18px;border-bottom:1px solid var(--surface);background:var(--bg);height:48px;flex-shrink:0;position:relative;z-index:10;}
+.logo{font-size:19px;font-weight:800;letter-spacing:-0.5px;}
+.logo span{color:var(--green);}
+.nav-tabs{display:flex;gap:4px;}
+.nav-tab{padding:5px 13px;border-radius:20px;font-size:12px;font-weight:700;cursor:pointer;border:none;background:transparent;color:var(--muted);font-family:var(--font-ui);transition:all .2s;}
+.nav-tab:hover:not(.active){color:var(--text);}
+.nav-tab.active{background:var(--green);color:var(--bg);}
+.nav-status{font-size:11px;color:var(--muted);}
+
+/* MAIN */
+.main{display:flex;height:calc(100vh - 48px);overflow:hidden;}
+
+/* FEED */
+.feed{flex:1;overflow:hidden;transition:flex .3s ease;min-width:0;}
+.feed.split{flex:0 0 52%;}
+.slides-container{height:100%;overflow-y:scroll;scroll-snap-type:y mandatory;-webkit-overflow-scrolling:touch;}
+.slides-container::-webkit-scrollbar{display:none;}
+
+/* SLIDES */
+.slide{height:100%;scroll-snap-align:start;display:flex;flex-direction:column;position:relative;}
+.bg1{background:linear-gradient(135deg,#0a1628,var(--bg));}
+.bg2{background:linear-gradient(135deg,#1a0a28,var(--bg));}
+.bg3{background:linear-gradient(135deg,#0a2818,var(--bg));}
+.bg4{background:linear-gradient(135deg,#281a0a,var(--bg));}
+.bg5{background:linear-gradient(135deg,#120a28,var(--bg));}
+
+.game-header{padding:10px 14px 6px;flex-shrink:0;}
+.game-meta{display:flex;align-items:center;gap:8px;margin-bottom:4px;}
+.avatar{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;}
+.game-info{flex:1;min-width:0;}
+.game-title{font-size:13px;font-weight:700;}
+.game-author{font-size:10px;color:var(--muted);}
+.game-desc{font-size:11px;color:#aaa;margin-top:2px;line-height:1.4;}
+
+.game-area{flex:1;position:relative;overflow:hidden;margin:0 10px;border-radius:12px;border:1px solid var(--surface);background:#07071a;}
+.game-area canvas{position:absolute;top:0;left:0;width:100%;height:100%;}
+
+.action-bar{display:flex;align-items:center;gap:10px;padding:8px 14px;flex-shrink:0;}
+.game-tags{display:flex;gap:4px;flex-wrap:wrap;flex:1;}
+.tag{font-size:9px;padding:2px 7px;border-radius:10px;font-weight:700;background:var(--surface);color:var(--muted);}
+.action-btn{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:none;cursor:pointer;color:var(--muted);font-size:9px;font-family:var(--font-ui);transition:all .15s;padding:4px 6px;border-radius:8px;}
+.action-btn:hover{color:var(--text);background:var(--surface);}
+.action-btn.liked{color:var(--pink);}
+.action-btn i{font-size:18px;}
+.action-count{font-size:10px;font-weight:700;}
+.code-peek-btn{background:var(--surface);border:1px solid var(--border);color:var(--green);font-size:11px;font-weight:700;padding:5px 10px;border-radius:8px;cursor:pointer;font-family:var(--font-code);transition:all .2s;}
+.code-peek-btn:hover{background:var(--green);color:var(--bg);}
+
+/* CTA SLIDE */
+.cta-slide{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:16px;padding:24px;text-align:center;}
+.cta-slide .emoji{font-size:52px;}
+.cta-slide h2{font-size:22px;font-weight:800;}
+.cta-slide p{font-size:13px;color:var(--muted);max-width:280px;line-height:1.6;}
+.cta-slide button{background:var(--green);color:var(--bg);border:none;border-radius:10px;padding:12px 26px;font-weight:800;font-size:14px;cursor:pointer;font-family:var(--font-ui);}
+.cta-slide button:hover{background:#a0ff90;}
+
+/* EDITOR */
+.editor-panel{width:48%;border-left:1px solid var(--surface);display:flex;flex-direction:column;background:var(--bg2);flex-shrink:0;position:relative;overflow:hidden;}
+.editor-panel[hidden]{display:none;}
+.editor-top{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--surface);flex-shrink:0;}
+.editor-title{font-size:12px;font-weight:700;color:var(--green);flex:1;}
+.close-editor{background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;padding:4px;border-radius:4px;line-height:1;}
+.close-editor:hover{color:var(--text);background:var(--surface);}
+
+/* AI */
+.ai-helper{background:#0f1f1a;border-bottom:1px solid var(--surface);padding:8px 12px;flex-shrink:0;}
+.ai-title{font-size:10px;font-weight:700;color:var(--green);margin-bottom:6px;}
+.ai-input-row{display:flex;gap:6px;margin-bottom:6px;}
+.ai-input-row input{flex:1;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:var(--font-ui);font-size:11px;padding:5px 8px;outline:none;}
+.ai-input-row input:focus{border-color:var(--green);}
+.ai-input-row input::placeholder{color:var(--muted);}
+.ai-input-row button{background:var(--green);color:var(--bg);border:none;border-radius:6px;padding:5px 10px;cursor:pointer;font-size:14px;}
+.ai-response{font-size:11px;color:#b0e0b0;line-height:1.5;max-height:80px;overflow-y:auto;margin-bottom:6px;white-space:pre-wrap;font-family:var(--font-code);}
+.ai-response:empty{display:none;}
+.ai-response.loading{color:var(--muted);font-style:italic;}
+.ai-steps-title{font-size:9px;color:var(--muted);font-weight:700;margin-bottom:4px;text-transform:uppercase;letter-spacing:.05em;}
+.ai-steps{display:flex;flex-direction:column;gap:3px;}
+.ai-step{font-size:10px;color:#aaa;padding:5px 8px;background:var(--bg);border:1px solid var(--surface);border-radius:6px;cursor:pointer;transition:all .15s;text-align:left;font-family:var(--font-ui);}
+.ai-step:hover,.ai-step.active{border-color:var(--green);color:var(--green);background:#0f1f1a;}
+
+/* CODE EDITOR */
+.editor-code{flex:1;overflow:hidden;min-height:0;}
+.code-area{width:100%;height:100%;background:var(--bg);color:#c8f0c0;font-family:var(--font-code);font-size:11px;line-height:1.6;padding:12px;border:none;outline:none;resize:none;tab-size:2;}
+
+/* EDITOR BOTTOM */
+.editor-bottom{padding:8px 12px;border-top:1px solid var(--surface);display:flex;gap:8px;align-items:center;flex-shrink:0;}
+.run-btn{background:var(--green);color:var(--bg);border:none;border-radius:8px;padding:6px 14px;font-weight:700;font-size:12px;cursor:pointer;font-family:var(--font-ui);}
+.run-btn:hover{background:#a0ff90;}
+.post-btn{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 14px;font-weight:700;font-size:12px;cursor:pointer;font-family:var(--font-ui);}
+.post-btn:hover{border-color:var(--green);color:var(--green);}
+.hint-text{font-size:10px;color:var(--muted);flex:1;}
+
+/* PREVIEW */
+.preview-panel{position:absolute;inset:0;background:var(--bg2);z-index:10;display:flex;flex-direction:column;}
+.preview-panel[hidden]{display:none;}
+.preview-header{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--surface);font-size:12px;font-weight:700;color:var(--green);}
+.preview-header button{background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;}
+#previewFrame{flex:1;border:none;background:#07071a;}
+
+/* TOAST */
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--green);color:var(--bg);padding:8px 20px;border-radius:20px;font-weight:700;font-size:12px;opacity:0;pointer-events:none;transition:opacity .3s;z-index:999;white-space:nowrap;}
+.toast.show{opacity:1;}
+
+@media(max-width:700px){
+  .feed.split{flex:0 0 0;overflow:hidden;}
+  .editor-panel{width:100%;}
+}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="logo">Game<span>Scroll</span></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" data-tab="feed">🎮 Feed</button>
+    <button class="nav-tab" data-tab="make">✏️ Maak</button>
+    <button class="nav-tab" data-tab="learn">📚 Leer</button>
+  </div>
+  <div class="nav-status">🟢 live</div>
+</nav>
+
+<div class="main">
+  <section class="feed" id="feed">
+    <div class="slides-container" id="slidesContainer"></div>
+  </section>
+
+  <aside class="editor-panel" id="editorPanel" hidden>
+    <div class="editor-top">
+      <span class="editor-title">✏️ Code jouw game</span>
+      <button class="close-editor" id="closeEditor"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="ai-helper">
+      <div class="ai-title">🤖 AI hulp — stel een vraag</div>
+      <div class="ai-input-row">
+        <input type="text" id="aiInput" placeholder="bv: hoe maak ik een score?"/>
+        <button id="aiSendBtn"><i class="ti ti-send"></i></button>
+      </div>
+      <div class="ai-response" id="aiResponse"></div>
+      <div class="ai-steps-title">Of kies een leer-stap:</div>
+      <div class="ai-steps" id="aiSteps"></div>
+    </div>
+    <div class="editor-code">
+      <textarea class="code-area" id="codeArea" spellcheck="false" placeholder="// Schrijf hier je game code..."></textarea>
+    </div>
+    <div class="editor-bottom">
+      <button class="run-btn" id="runBtn">▶ Run</button>
+      <button class="post-btn" id="postBtn">📤 Post</button>
+      <span class="hint-text">Je game verschijnt in de feed!</span>
+    </div>
+    <div class="preview-panel" id="previewPanel" hidden>
+      <div class="preview-header">
+        <span>Live preview</span>
+        <button id="closePreview"><i class="ti ti-x"></i></button>
+      </div>
+      <iframe id="previewFrame" sandbox="allow-scripts" title="preview"></iframe>
+    </div>
+  </aside>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════
+// GAME DATA
+// ═══════════════════════════════════════════
+const GAMES = [
+  { id:1, title:"Dodge Blitz",   author:"xX_lena_Xx",  desc:"Ontwijkt de vallende blokken! Gebruik je muis of pijltjestoetsen.", tags:["arcade","survival"], likes:2341, color:"#4488ff", bg:"bg1", type:"dodge"   },
+  { id:2, title:"Snake 2.0",     author:"code_noah",   desc:"Klassieke snake met toenemende snelheid. WASD of pijltjes.",         tags:["klassiek","snake"],  likes:5892, color:"#7fff6e", bg:"bg3", type:"snake"   },
+  { id:3, title:"Gravity Flip",  author:"juliette.dev",desc:"Spatie of klik = zwaartekracht omdraaien. Raak niets!",              tags:["platformer","hard"], likes:1204, color:"#ff6eb4", bg:"bg2", type:"gravity" },
+  { id:4, title:"Pong Wars",     author:"retro_remi",  desc:"Jij vs AI. Gebruik je muis of vinger!",                             tags:["retro","pong"],      likes:987,  color:"#ffb86e", bg:"bg4", type:"pong"    },
+  { id:5, title:"Click Chaos",   author:"meme.games",  desc:"Klik zoveel mogelijk cirkels in 10 seconden. Hoe snel ben jij? 🖱️", tags:["clicker","snel"],    likes:4412, color:"#c084fc", bg:"bg5", type:"clicker" },
+];
+
+const likedGames = new Set();
+const gameCleanups = new Map();
+
+// ═══════════════════════════════════════════
+// LEER STAPPEN
+// ═══════════════════════════════════════════
+const STEPS = [
+  { label:"🎨 Stap 1: Canvas instellen", code:
+`const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = 400;
+canvas.height = 300;
+
+// Achtergrond tekenen
+ctx.fillStyle = '#0a0a0f';
+ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+// Tekst op het scherm
+ctx.fillStyle = '#7fff6e';
+ctx.font = '20px monospace';
+ctx.textAlign = 'center';
+ctx.fillText('Canvas werkt! 🎮', 200, 150);`},
+
+  { label:"🟢 Stap 2: Speler tekenen", code:
+`const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = 400; canvas.height = 300;
+
+const player = { x: 200, y: 250, radius: 18, color: '#7fff6e' };
+
+function draw() {
+  ctx.fillStyle = '#0a0a0f';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.fillStyle = player.color;
+  ctx.beginPath();
+  ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+  ctx.fill();
+}
+draw();`},
+
+  { label:"⌨️ Stap 3: Beweging toevoegen", code:
+`const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = 400; canvas.height = 300;
+
+const player = { x: 200, y: 250, radius: 18, speed: 5 };
+const keys = {};
+
+window.addEventListener('keydown', e => { keys[e.key] = true; e.preventDefault(); });
+window.addEventListener('keyup',   e => { keys[e.key] = false; });
+
+function update() {
+  if (keys['ArrowLeft']  && player.x > player.radius)                  player.x -= player.speed;
+  if (keys['ArrowRight'] && player.x < canvas.width  - player.radius)  player.x += player.speed;
+  if (keys['ArrowUp']    && player.y > player.radius)                  player.y -= player.speed;
+  if (keys['ArrowDown']  && player.y < canvas.height - player.radius)  player.y += player.speed;
+}
+
+function draw() {
+  ctx.fillStyle = '#0a0a0f';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#7fff6e';
+  ctx.beginPath();
+  ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#888';
+  ctx.font = '11px monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText('Pijltjestoetsen = bewegen', 8, 18);
+}
+
+function loop() { update(); draw(); requestAnimationFrame(loop); }
+loop();`},
+
+  { label:"💥 Stap 4: Vijanden & score", code:
+`const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = 400; canvas.height = 300;
+
+const player = { x: 200, y: 270, radius: 14, speed: 5 };
+const enemies = [];
+const keys = {};
+let score = 0, alive = true;
+
+window.addEventListener('keydown', e => { keys[e.key] = true; });
+window.addEventListener('keyup',   e => { keys[e.key] = false; });
+setInterval(() => { if(alive) enemies.push({x:Math.random()*380+10, y:-15, radius:10, speed:2+score/150}); }, 900);
+
+function loop() {
+  if (!alive) {
+    ctx.fillStyle='#ff4444'; ctx.font='24px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('Game Over! Score: '+score, 200, 150); return;
+  }
+  ctx.fillStyle='#0a0a0f'; ctx.fillRect(0,0,400,300);
+  if(keys['ArrowLeft']  && player.x>player.radius)       player.x-=player.speed;
+  if(keys['ArrowRight'] && player.x<400-player.radius)   player.x+=player.speed;
+  score++;
+  enemies.forEach((e,i) => {
+    e.y+=e.speed;
+    if(e.y>320){enemies.splice(i,1);return;}
+    const dx=player.x-e.x, dy=player.y-e.y;
+    if(Math.sqrt(dx*dx+dy*dy)<player.radius+e.radius) alive=false;
+    ctx.fillStyle='#ff6eb4'; ctx.beginPath(); ctx.arc(e.x,e.y,e.radius,0,Math.PI*2); ctx.fill();
+  });
+  ctx.fillStyle='#7fff6e'; ctx.beginPath(); ctx.arc(player.x,player.y,player.radius,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#fff'; ctx.font='12px monospace'; ctx.textAlign='left'; ctx.fillText('Score: '+score,8,18);
+  requestAnimationFrame(loop);
+}
+loop();`},
+
+  { label:"🚀 Stap 5: Post je game!", code:
+`// 🎉 Je game is klaar om te posten!
+// Druk op "📤 Post" hieronder.
+//
+// Tips om je game cooler te maken:
+//
+// 💾 Highscore opslaan:
+//   localStorage.setItem('hs', score);
+//   const best = localStorage.getItem('hs') ?? 0;
+//
+// 🌈 Levels:
+//   const level = Math.floor(score / 500) + 1;
+//   const speed = 2 + level * 0.5;
+//
+// 🎵 Geluid:
+//   const ac = new AudioContext();
+//   const osc = ac.createOscillator();
+//   osc.connect(ac.destination);
+//   osc.start(); osc.stop(ac.currentTime + 0.1);`},
+];
+
+// ═══════════════════════════════════════════
+// FEED BOUWEN
+// ═══════════════════════════════════════════
+function buildFeed() {
+  const container = document.getElementById('slidesContainer');
+  GAMES.forEach(game => {
+    const slide = document.createElement('div');
+    slide.className = `slide ${game.bg}`;
+    slide.dataset.gameId = game.id;
+    slide.innerHTML = `
+      <div class="game-header">
+        <div class="game-meta">
+          <div class="avatar" style="background:${game.color}22;color:${game.color};">${game.author[0].toUpperCase()}</div>
+          <div class="game-info">
+            <div class="game-title">${game.title}</div>
+            <div class="game-author">@${game.author}</div>
+          </div>
+        </div>
+        <div class="game-desc">${game.desc}</div>
+      </div>
+      <div class="game-area" id="area-${game.id}">
+        <canvas id="canvas-${game.id}"></canvas>
+      </div>
+      <div class="action-bar">
+        <div class="game-tags">${game.tags.map(t=>`<span class="tag">#${t}</span>`).join('')}</div>
+        <button class="action-btn" id="likeBtn-${game.id}">
+          <i class="ti ti-heart"></i>
+          <span class="action-count" id="likeCount-${game.id}">${game.likes.toLocaleString()}</span>
+        </button>
+        <button class="action-btn" data-share="${game.id}"><i class="ti ti-share"></i><span>deel</span></button>
+        <button class="code-peek-btn" data-peek="${game.id}">&lt;/&gt; code</button>
+      </div>`;
+    container.appendChild(slide);
+  });
+
+  const cta = document.createElement('div');
+  cta.className = 'slide bg5';
+  cta.innerHTML = `<div class="cta-slide">
+    <div class="emoji">🎮</div>
+    <h2>Jouw game hier?</h2>
+    <p>Maak je eigen game en post hem in de feed. Anderen kunnen liken, spelen en jouw code bekijken!</p>
+    <button id="ctaBtn">✏️ Start jouw game</button>
+  </div>`;
+  container.appendChild(cta);
+}
+
+// ═══════════════════════════════════════════
+// GAME INITIALISATIE
+// ═══════════════════════════════════════════
+function startGame(game) {
+  const canvas = document.getElementById(`canvas-${game.id}`);
+  const area   = document.getElementById(`area-${game.id}`);
+  if (!canvas || !area) return;
+  canvas.width  = area.clientWidth  || 400;
+  canvas.height = area.clientHeight || 280;
+  const ctx = canvas.getContext('2d');
+  if (gameCleanups.has(game.id)) { gameCleanups.get(game.id)(); gameCleanups.delete(game.id); }
+  const fn = { dodge:initDodge, snake:initSnake, gravity:initGravity, pong:initPong, clicker:initClicker }[game.type];
+  if (fn) { const cleanup = fn(canvas, ctx); if (cleanup) gameCleanups.set(game.id, cleanup); }
+}
+
+// ═══════════════════════════════════════════
+// GAME: DODGE
+// ═══════════════════════════════════════════
+function initDodge(canvas, ctx) {
+  const W=canvas.width, H=canvas.height;
+  const pl={x:W/2,y:H-40,w:32,h:14};
+  const enemies=[]; const keys={};
+  let score=0,alive=true,lastE=0,animId;
+
+  function onKey(e){keys[e.key]=e.type==='keydown';}
+  document.addEventListener('keydown',onKey);
+  document.addEventListener('keyup',onKey);
+  canvas.addEventListener('mousemove',e=>{const r=canvas.getBoundingClientRect();pl.x=(e.clientX-r.left)*(W/r.width)-pl.w/2;});
+  canvas.addEventListener('touchmove',e=>{e.preventDefault();const r=canvas.getBoundingClientRect();pl.x=(e.touches[0].clientX-r.left)*(W/r.width)-pl.w/2;},{passive:false});
+  canvas.addEventListener('click',()=>{if(!alive){alive=true;score=0;pl.x=W/2-pl.w/2;enemies.length=0;}});
+
+  function loop(ts){
+    animId=requestAnimationFrame(loop);
+    ctx.fillStyle='#07071a';ctx.fillRect(0,0,W,H);
+    if(!alive){
+      ctx.fillStyle='#ff6eb4';ctx.font=`bold ${Math.min(W/10,24)}px Syne,sans-serif`;ctx.textAlign='center';
+      ctx.fillText('Game Over!',W/2,H/2-18);
+      ctx.fillStyle='#888';ctx.font=`${Math.min(W/14,14)}px monospace`;ctx.fillText('Score: '+score,W/2,H/2+10);
+      ctx.fillStyle='#1a1a3a';ctx.fillRect(W/2-50,H/2+24,100,28);
+      ctx.fillStyle='#4488ff';ctx.font='12px Syne,sans-serif';ctx.fillText('Klik — opnieuw',W/2,H/2+43);return;
+    }
+    if(keys['ArrowLeft']||keys['a']) pl.x=Math.max(0,pl.x-5);
+    if(keys['ArrowRight']||keys['d']) pl.x=Math.min(W-pl.w,pl.x+5);
+    pl.x=Math.max(0,Math.min(W-pl.w,pl.x));
+    if(ts-lastE>Math.max(400,900-score/3)){enemies.push({x:Math.random()*(W-40)+4,y:-20,w:28+Math.random()*32,h:12,speed:2+score/250});lastE=ts;}
+    score++;
+    for(let i=enemies.length-1;i>=0;i--){
+      const e=enemies[i];e.y+=e.speed;
+      if(e.y>H+20){enemies.splice(i,1);continue;}
+      ctx.fillStyle='#4488ff';ctx.fillRect(e.x,e.y,e.w,e.h);
+      if(e.y+e.h>pl.y&&e.y<pl.y+pl.h&&e.x+e.w>pl.x&&e.x<pl.x+pl.w)alive=false;
+    }
+    ctx.fillStyle='#7fff6e';ctx.fillRect(pl.x,pl.y,pl.w,pl.h);
+    ctx.fillStyle='#aaa';ctx.font=`${Math.min(W/20,11)}px monospace`;ctx.textAlign='left';ctx.fillText('score: '+score,6,16);
+    ctx.fillStyle='#444';ctx.font=`${Math.min(W/24,10)}px monospace`;ctx.fillText('muis of ← →',6,H-6);
+  }
+  requestAnimationFrame(loop);
+  return ()=>{cancelAnimationFrame(animId);document.removeEventListener('keydown',onKey);document.removeEventListener('keyup',onKey);};
+}
+
+// ═══════════════════════════════════════════
+// GAME: SNAKE
+// ═══════════════════════════════════════════
+function initSnake(canvas, ctx) {
+  const W=canvas.width,H=canvas.height;
+  const CELL=Math.max(12,Math.floor(Math.min(W,H)/22));
+  const cols=Math.floor(W/CELL),rows=Math.floor(H/CELL);
+  let snake=[{x:5,y:5},{x:4,y:5},{x:3,y:5}];
+  let dir={x:1,y:0},nextDir={x:1,y:0};
+  let food=rndFood(),score=0,alive=true,last=0,animId;
+
+  function rndFood(){return{x:Math.floor(Math.random()*cols),y:Math.floor(Math.random()*rows)};}
+  const DM={ArrowUp:{x:0,y:-1},ArrowDown:{x:0,y:1},ArrowLeft:{x:-1,y:0},ArrowRight:{x:1,y:0},w:{x:0,y:-1},s:{x:0,y:1},a:{x:-1,y:0},d:{x:1,y:0}};
+  function onKey(e){const d=DM[e.key];if(d&&!(d.x===-dir.x&&d.y===-dir.y))nextDir=d;}
+  document.addEventListener('keydown',onKey);
+  canvas.addEventListener('click',()=>{if(!alive){snake=[{x:5,y:5},{x:4,y:5},{x:3,y:5}];dir={x:1,y:0};nextDir={x:1,y:0};food=rndFood();score=0;alive=true;}});
+
+  function loop(ts){
+    animId=requestAnimationFrame(loop);
+    ctx.fillStyle='#04140a';ctx.fillRect(0,0,W,H);
+    if(!alive){
+      ctx.fillStyle='#7fff6e';ctx.font=`bold ${Math.min(W/9,24)}px Syne,sans-serif`;ctx.textAlign='center';
+      ctx.fillText('Game Over!',W/2,H/2-18);
+      ctx.fillStyle='#888';ctx.font=`13px monospace`;ctx.fillText('Score: '+score,W/2,H/2+10);
+      ctx.fillStyle='#1a3a1a';ctx.fillRect(W/2-50,H/2+24,100,28);
+      ctx.fillStyle='#7fff6e';ctx.font='11px Syne,sans-serif';ctx.fillText('Klik — opnieuw',W/2,H/2+43);return;
+    }
+    if(ts-last>Math.max(80,130-score*2)){
+      last=ts;dir=nextDir;
+      const head={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
+      if(head.x<0||head.x>=cols||head.y<0||head.y>=rows||snake.some(s=>s.x===head.x&&s.y===head.y)){alive=false;return;}
+      snake.unshift(head);
+      if(head.x===food.x&&head.y===food.y){score++;food=rndFood();}else snake.pop();
+    }
+    snake.forEach((s,i)=>{
+      ctx.fillStyle=i===0?'#a0ff80':`hsl(130,${80-i/snake.length*20}%,${55-i/snake.length*15}%)`;
+      ctx.fillRect(s.x*CELL+1,s.y*CELL+1,CELL-2,CELL-2);
+    });
+    ctx.fillStyle='#ff4444';ctx.beginPath();ctx.arc(food.x*CELL+CELL/2,food.y*CELL+CELL/2,CELL/2-1,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#5a5';ctx.font=`${Math.min(W/20,11)}px monospace`;ctx.textAlign='left';ctx.fillText('score: '+score,5,15);
+    ctx.fillStyle='#333';ctx.font=`${Math.min(W/24,10)}px monospace`;ctx.fillText('WASD of pijltjes',5,H-5);
+  }
+  requestAnimationFrame(loop);
+  return ()=>{cancelAnimationFrame(animId);document.removeEventListener('keydown',onKey);};
+}
+
+// ═══════════════════════════════════════════
+// GAME: GRAVITY FLIP
+// ═══════════════════════════════════════════
+function initGravity(canvas, ctx) {
+  const W=canvas.width,H=canvas.height;
+  const GAP=Math.min(H*.38,120),PW=22;
+  let pl={x:70,y:H/2,vy:0,r:14,flipped:false};
+  let pipes=[{x:W,gap:rg()},{x:W+220,gap:rg()}];
+  let score=0,alive=true,animId;
+
+  function rg(){return GAP/2+Math.random()*(H-GAP*2-40)+20;}
+  function flip(){if(!alive)return;pl.flipped=!pl.flipped;pl.vy=0;}
+  function onKey(e){if(e.code==='Space'){e.preventDefault();flip();}}
+  document.addEventListener('keydown',onKey);
+  canvas.addEventListener('click',()=>{if(!alive){pl={x:70,y:H/2,vy:0,r:14,flipped:false};pipes=[{x:W,gap:rg()},{x:W+220,gap:rg()}];score=0;alive=true;}else flip();});
+
+  function loop(){
+    animId=requestAnimationFrame(loop);
+    ctx.fillStyle='#150a2e';ctx.fillRect(0,0,W,H);
+    if(!alive){
+      ctx.fillStyle='#ff6eb4';ctx.font=`bold ${Math.min(W/9,24)}px Syne,sans-serif`;ctx.textAlign='center';
+      ctx.fillText('Geraakt!',W/2,H/2-18);
+      ctx.fillStyle='#888';ctx.font='13px monospace';ctx.fillText('Score: '+score,W/2,H/2+10);
+      ctx.fillStyle='#2a0a2a';ctx.fillRect(W/2-50,H/2+24,100,28);
+      ctx.fillStyle='#ff6eb4';ctx.font='11px Syne,sans-serif';ctx.fillText('Klik — opnieuw',W/2,H/2+43);return;
+    }
+    pl.vy+=pl.flipped?-0.32:0.32;pl.vy=Math.max(-8,Math.min(8,pl.vy));pl.y+=pl.vy;
+    if(pl.y-pl.r<0||pl.y+pl.r>H)alive=false;
+    pipes.forEach(p=>{
+      p.x-=3;
+      if(p.x<-PW-10){p.x=W+100+Math.random()*100;p.gap=rg();score++;}
+      const topH=p.gap-GAP/2,botY=p.gap+GAP/2;
+      ctx.fillStyle='#ff6eb4';ctx.fillRect(p.x,0,PW,topH);ctx.fillRect(p.x,botY,PW,H-botY);
+      if(pl.x+pl.r>p.x&&pl.x-pl.r<p.x+PW&&(pl.y-pl.r<topH||pl.y+pl.r>botY))alive=false;
+    });
+    ctx.fillStyle=pl.flipped?'#c084fc':'#ff6eb4';
+    ctx.beginPath();ctx.arc(pl.x,pl.y,pl.r,0,Math.PI*2);ctx.fill();
+    const d=pl.flipped?-1:1;
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(pl.x-6,pl.y-d*4);ctx.lineTo(pl.x+6,pl.y-d*4);ctx.lineTo(pl.x,pl.y+d*6);ctx.fill();
+    ctx.fillStyle='#aaa';ctx.font=`${Math.min(W/20,11)}px monospace`;ctx.textAlign='left';ctx.fillText('score: '+score,6,16);
+    ctx.fillStyle='#444';ctx.font=`${Math.min(W/24,10)}px monospace`;ctx.fillText('spatie of klik = flip',6,H-6);
+  }
+  requestAnimationFrame(loop);
+  return ()=>{cancelAnimationFrame(animId);document.removeEventListener('keydown',onKey);};
+}
+
+// ═══════════════════════════════════════════
+// GAME: PONG
+// ═══════════════════════════════════════════
+function initPong(canvas, ctx) {
+  const W=canvas.width,H=canvas.height;
+  const PW=10,PH=Math.min(H*.18,55),BR=6;
+  let pl={y:H/2-PH/2},ai={y:H/2-PH/2};
+  let ball={x:W/2,y:H/2,vx:3.5,vy:2};
+  let pS=0,aS=0,animId;
+
+  function move(cy,rect){pl.y=Math.max(0,Math.min(H-PH,(cy-rect.top)*(H/rect.height)-PH/2));}
+  function onMM(e){move(e.clientY,canvas.getBoundingClientRect());}
+  function onTM(e){e.preventDefault();move(e.touches[0].clientY,canvas.getBoundingClientRect());}
+  canvas.addEventListener('mousemove',onMM);
+  canvas.addEventListener('touchmove',onTM,{passive:false});
+
+  function loop(){
+    animId=requestAnimationFrame(loop);
+    ctx.fillStyle='#1a0d04';ctx.fillRect(0,0,W,H);
+    ctx.setLineDash([7,7]);ctx.strokeStyle='#3a2a1a';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(W/2,0);ctx.lineTo(W/2,H);ctx.stroke();ctx.setLineDash([]);
+    ai.y=Math.max(0,Math.min(H-PH,ai.y+(ball.y-ai.y-PH/2)*.06));
+    ball.x+=ball.vx;ball.y+=ball.vy;
+    if(ball.y-BR<0){ball.y=BR;ball.vy=Math.abs(ball.vy);}
+    if(ball.y+BR>H){ball.y=H-BR;ball.vy=-Math.abs(ball.vy);}
+    const px=PW+10;
+    if(ball.vx<0&&ball.x-BR<=px+PW&&ball.y>pl.y&&ball.y<pl.y+PH){ball.x=px+PW+BR;ball.vx=Math.abs(ball.vx)+.15;ball.vy+=(ball.y-(pl.y+PH/2))*.06;}
+    const ax=W-PW-10;
+    if(ball.vx>0&&ball.x+BR>=ax&&ball.y>ai.y&&ball.y<ai.y+PH){ball.x=ax-BR;ball.vx=-(Math.abs(ball.vx)+.15);ball.vy+=(ball.y-(ai.y+PH/2))*.06;}
+    ball.vy=Math.max(-7,Math.min(7,ball.vy));ball.vx=Math.max(-8,Math.min(8,ball.vx));
+    if(ball.x<0){aS++;ball={x:W/2,y:H/2,vx:3.5,vy:(Math.random()-.5)*4};}
+    if(ball.x>W){pS++;ball={x:W/2,y:H/2,vx:-3.5,vy:(Math.random()-.5)*4};}
+    ctx.fillStyle='#ffb86e';
+    ctx.fillRect(PW+10,pl.y,PW,PH);ctx.fillRect(W-PW-10-PW,ai.y,PW,PH);
+    ctx.beginPath();ctx.arc(ball.x,ball.y,BR,0,Math.PI*2);ctx.fill();
+    ctx.font=`bold ${Math.min(W/8,26)}px Space Mono,monospace`;ctx.textAlign='center';ctx.fillStyle='#ffb86e44';ctx.fillText(`${pS}  ${aS}`,W/2,38);
+    ctx.fillStyle='#555';ctx.font=`${Math.min(W/22,10)}px monospace`;ctx.fillText('muis of touch = beweeg',W/2,H-5);
+  }
+  requestAnimationFrame(loop);
+  return ()=>{cancelAnimationFrame(animId);canvas.removeEventListener('mousemove',onMM);canvas.removeEventListener('touchmove',onTM);};
+}
+
+// ═══════════════════════════════════════════
+// GAME: CLICKER
+// ═══════════════════════════════════════════
+function initClicker(canvas, ctx) {
+  const W=canvas.width,H=canvas.height;
+  let circles=[],score=0,timeLeft=10,started=false,done=false,lastTick=0,lastC=0,animId;
+
+  function spawn(ts){const r=18+Math.random()*22;circles.push({x:r+Math.random()*(W-r*2),y:r+Math.random()*(H-r*2-30),r,born:ts,life:1.4});}
+  function hit(cx,cy){for(let i=circles.length-1;i>=0;i--){if(Math.hypot(cx-circles[i].x,cy-circles[i].y)<circles[i].r){circles.splice(i,1);score++;break;}}}
+
+  function onClick(e){
+    const r=canvas.getBoundingClientRect();
+    const mx=(e.clientX-r.left)*(W/r.width),my=(e.clientY-r.top)*(H/r.height);
+    if(!started&&!done){started=true;lastTick=performance.now();return;}
+    if(done){score=0;timeLeft=10;started=true;done=false;circles=[];lastTick=performance.now();return;}
+    hit(mx,my);
+  }
+  function onTouch(e){e.preventDefault();onClick({clientX:e.changedTouches[0].clientX,clientY:e.changedTouches[0].clientY});}
+  canvas.addEventListener('click',onClick);
+  canvas.addEventListener('touchend',onTouch,{passive:false});
+
+  function loop(ts){
+    animId=requestAnimationFrame(loop);
+    ctx.fillStyle='#0f0a1e';ctx.fillRect(0,0,W,H);
+    if(!started&&!done){
+      ctx.fillStyle='#c084fc';ctx.font=`bold ${Math.min(W/7,28)}px Syne,sans-serif`;ctx.textAlign='center';ctx.fillText('Click Chaos',W/2,H/2-20);
+      ctx.fillStyle='#888';ctx.font='13px monospace';ctx.fillText('Klik om te starten',W/2,H/2+15);return;
+    }
+    if(!done&&ts-lastTick>1000){timeLeft--;lastTick=ts;if(timeLeft<=0){done=true;timeLeft=0;}}
+    if(!done&&ts-lastC>Math.max(250,420-score*8)){spawn(ts);lastC=ts;}
+    circles=circles.filter(c=>(ts-c.born)/1000<c.life);
+    circles.forEach(c=>{
+      const alpha=Math.max(0,1-(ts-c.born)/1000/c.life);
+      ctx.globalAlpha=alpha;ctx.fillStyle='#c084fc';ctx.beginPath();ctx.arc(c.x,c.y,c.r,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#fff';ctx.font=`bold ${Math.floor(c.r*.85)}px Syne,sans-serif`;ctx.textAlign='center';ctx.fillText('+1',c.x,c.y+c.r*.35);ctx.globalAlpha=1;
+    });
+    ctx.fillStyle='#c084fc';ctx.font=`bold ${Math.min(W/8,22)}px Space Mono,monospace`;ctx.textAlign='left';ctx.fillText(score,10,26);
+    if(!done){ctx.fillStyle=timeLeft<=3?'#ff4444':'#aaa';ctx.textAlign='right';ctx.fillText(timeLeft+'s',W-8,26);}
+    if(done){
+      ctx.fillStyle='rgba(15,10,30,.7)';ctx.fillRect(0,0,W,H);
+      ctx.fillStyle='#c084fc';ctx.font=`bold ${Math.min(W/7,26)}px Syne,sans-serif`;ctx.textAlign='center';ctx.fillText('Score: '+score,W/2,H/2-14);
+      ctx.fillStyle='#888';ctx.font='12px monospace';ctx.fillText('Klik om opnieuw',W/2,H/2+16);
+    }
+  }
+  requestAnimationFrame(loop);
+  return ()=>{cancelAnimationFrame(animId);canvas.removeEventListener('click',onClick);canvas.removeEventListener('touchend',onTouch);};
+}
+
+// ═══════════════════════════════════════════
+// AI HULP (geen API key nodig)
+// ═══════════════════════════════════════════
+async function askAI(question) {
+  const el = document.getElementById('aiResponse');
+  el.textContent = 'Nadenken...';
+  el.className = 'ai-response loading';
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 800,
+        system: 'Je bent een vriendelijke game-dev coach. Leer beginners browser-games maken met HTML Canvas + vanilla JS. Antwoord in het Nederlands, max 4 zinnen tenzij je code geeft. Code altijd als één werkend blok zonder externe libraries.',
+        messages: [{ role: 'user', content: question }],
+      }),
+    });
+    const data = await res.json();
+    el.className = 'ai-response';
+    el.textContent = data?.content?.[0]?.text ?? 'Geen antwoord ontvangen.';
+  } catch {
+    el.className = 'ai-response';
+    el.textContent = '⚠️ AI niet beschikbaar. Probeer het later opnieuw.';
+  }
+}
+
+// ═══════════════════════════════════════════
+// TABS & EDITOR
+// ═══════════════════════════════════════════
+function switchTab(tab) {
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  const editor = document.getElementById('editorPanel');
+  const feed   = document.getElementById('feed');
+  if (tab === 'feed') { editor.hidden = true; feed.classList.remove('split'); }
+  else {
+    editor.hidden = false; feed.classList.add('split');
+    if (tab === 'learn') { loadStep(0); showToast('Klik een stap om te starten 📚'); }
+    if (tab === 'make')  { showToast('Editor geopend — schrijf jouw game! ✏️'); }
+  }
+}
+
+function loadStep(idx) {
+  document.getElementById('codeArea').value = STEPS[idx].code;
+  document.querySelectorAll('.ai-step').forEach((el, i) => el.classList.toggle('active', i === idx));
+  showToast(`Stap ${idx + 1} geladen 📖`);
+}
+
+function buildSteps() {
+  const c = document.getElementById('aiSteps');
+  STEPS.forEach((s, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'ai-step';
+    btn.textContent = s.label;
+    btn.addEventListener('click', () => loadStep(i));
+    c.appendChild(btn);
+  });
+}
+
+function runCode() {
+  const code = document.getElementById('codeArea').value.trim();
+  if (!code) { showToast('Schrijf eerst wat code! 😅'); return; }
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>*{margin:0;padding:0;box-sizing:border-box;}body{background:#0a0a0f;display:flex;align-items:center;justify-content:center;height:100vh;overflow:hidden;}canvas{max-width:100%;max-height:100%;}</style></head><body><canvas id="gameCanvas"></canvas><script>const canvas=document.getElementById('gameCanvas');canvas.width=window.innerWidth;canvas.height=window.innerHeight;${code.replace(/<\/script>/g,'<\\/script>')}<\/script></body></html>`;
+  document.getElementById('previewFrame').srcdoc = html;
+  document.getElementById('previewPanel').hidden = false;
+  showToast('Live preview gestart ▶');
+}
+
+function postGame() {
+  const code = document.getElementById('codeArea').value.trim();
+  if (code.length < 30) { showToast('Schrijf eerst je game! 😅'); return; }
+  showToast('🎉 Game gepost! (backend nodig voor echte opslag)');
+  switchTab('feed');
+}
+
+// ═══════════════════════════════════════════
+// OBSERVER (games starten/stoppen bij scrollen)
+// ═══════════════════════════════════════════
+function setupObserver() {
+  const active = new Set();
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      const id = parseInt(entry.target.dataset.gameId);
+      if (!id) return;
+      const game = GAMES.find(g => g.id === id);
+      if (!game) return;
+      if (entry.isIntersecting && !active.has(id)) {
+        active.add(id);
+        setTimeout(() => startGame(game), 100);
+      } else if (!entry.isIntersecting && active.has(id)) {
+        active.delete(id);
+        if (gameCleanups.has(id)) { gameCleanups.get(id)(); gameCleanups.delete(id); }
+      }
+    });
+  }, { threshold: 0.5 });
+  setTimeout(() => document.querySelectorAll('.slide[data-game-id]').forEach(s => obs.observe(s)), 100);
+}
+
+// ═══════════════════════════════════════════
+// EVENTS
+// ═══════════════════════════════════════════
+function setupEvents() {
+  document.querySelectorAll('.nav-tab').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+  document.getElementById('closeEditor').addEventListener('click', () => switchTab('feed'));
+  document.getElementById('runBtn').addEventListener('click', runCode);
+  document.getElementById('postBtn').addEventListener('click', postGame);
+  document.getElementById('closePreview').addEventListener('click', () => { document.getElementById('previewPanel').hidden = true; });
+
+  const aiInput = document.getElementById('aiInput');
+  document.getElementById('aiSendBtn').addEventListener('click', () => { const q=aiInput.value.trim(); if(q){askAI(q);aiInput.value='';} });
+  aiInput.addEventListener('keydown', e => { if(e.key==='Enter'){ const q=aiInput.value.trim(); if(q){askAI(q);aiInput.value='';}} });
+
+  document.getElementById('slidesContainer').addEventListener('click', e => {
+    const like  = e.target.closest('[id^="likeBtn-"]');
+    const share = e.target.closest('[data-share]');
+    const peek  = e.target.closest('[data-peek]');
+    const cta   = e.target.closest('#ctaBtn');
+    if (like)  toggleLike(parseInt(like.id.replace('likeBtn-','')));
+    if (share) { navigator.clipboard?.writeText(location.href); showToast('Link gekopieerd! 🔗'); }
+    if (peek)  peekCode(parseInt(peek.dataset.peek));
+    if (cta)   switchTab('make');
+  });
+}
+
+function toggleLike(id) {
+  const game = GAMES.find(g => g.id === id);
+  if (!game) return;
+  const btn = document.getElementById(`likeBtn-${id}`);
+  const cnt = document.getElementById(`likeCount-${id}`);
+  const ico = btn.querySelector('i');
+  if (likedGames.has(id)) { likedGames.delete(id); game.likes--; btn.classList.remove('liked'); ico.className='ti ti-heart'; }
+  else { likedGames.add(id); game.likes++; btn.classList.add('liked'); ico.className='ti ti-heart-filled'; }
+  cnt.textContent = game.likes.toLocaleString();
+}
+
+const PEEK_CODE = {
+  1:`// Dodge Blitz — kern
+const player = { x: W/2, y: H-40, w: 32, h: 14 };
+const enemies = [];
+
+// Nieuwe vijand elke ~900ms
+setInterval(() => {
+  enemies.push({ x: Math.random()*(W-40), y: -20,
+    w: 30, h: 12, speed: 2 + score/250 });
+}, 900);
+
+// Botsing detecteren
+if (enemy.y+enemy.h > player.y &&
+    enemy.x+enemy.w > player.x &&
+    enemy.x < player.x+player.w) alive = false;`,
+  2:`// Snake 2.0 — beweging
+const snake = [{ x:5, y:5 }];
+let dir = { x:1, y:0 };
+
+function tick() {
+  const head = { x: snake[0].x+dir.x, y: snake[0].y+dir.y };
+  snake.unshift(head);
+  if (atFood(head)) { score++; spawnFood(); }
+  else snake.pop();
+}`,
+  3:`// Gravity Flip — kern
+let flipped = false;
+
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space') {
+    flipped = !flipped;
+    player.vy = 0; // reset snelheid
+  }
+});
+
+// Elke frame
+const gravity = flipped ? -0.32 : 0.32;
+player.vy += gravity;
+player.y  += player.vy;`,
+  4:`// Pong — AI + bal physics
+const ball = { x:W/2, y:H/2, vx:3.5, vy:2 };
+
+// AI volgt de bal met vertraging
+ai.y += (ball.y - ai.y - PH/2) * 0.06;
+
+// Stuiteren van paddle
+if (ball.vx < 0 && inPaddle(player, ball)) {
+  ball.vx = Math.abs(ball.vx) + 0.15;
+  ball.vy += (ball.y - (player.y+PH/2)) * 0.06;
+}`,
+  5:`// Click Chaos — klik detectie
+circles.push({
+  x: Math.random() * W,
+  y: Math.random() * H,
+  r: 18 + Math.random() * 22,
+  life: 1.4 // seconden zichtbaar
+});
+
+canvas.addEventListener('click', e => {
+  const mx = e.offsetX, my = e.offsetY;
+  circles.forEach((c, i) => {
+    if (Math.hypot(mx-c.x, my-c.y) < c.r) {
+      circles.splice(i, 1); score++;
+    }
+  });
+});`,
+};
+
+function peekCode(id) {
+  document.getElementById('codeArea').value = PEEK_CODE[id] || '// Geen code beschikbaar';
+  switchTab('make');
+  showToast('Code geladen! 👀');
+}
+
+// ═══════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════
+let toastTimer;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+// ═══════════════════════════════════════════
+// START
+// ═══════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  buildFeed();
+  buildSteps();
+  setupEvents();
+  setupObserver();
+  setTimeout(() => startGame(GAMES[0]), 200);
+});
+</script>
+</body>
+</html>
